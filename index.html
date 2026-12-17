@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>晚饭吃什么</title>
+<style>
+  body{font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;background:#f8f7f4;color:#222}
+  main{text-align:center;padding:24px}
+  canvas{max-width:min(88vw,420px);height:auto}
+  button{font-size:17px;padding:10px 28px;border:0;border-radius:999px;background:#2f6b4f;color:#fff;cursor:pointer}
+  #result{min-height:1.6em;font-size:20px;font-weight:600}
+</style>
+</head>
+<body>
+<main>
+  <h1>晚饭吃什么</h1>
+  <canvas id="wheel" width="420" height="420"></canvas>
+  <p id="result">点一下，交给命运</p>
+  <button id="spin">开始转</button>
+</main>
+<script>
+const foods = ["螺蛳粉","小火锅","铁锅炖","烤鱼","烧烤","烤肉","火锅鸡","米村拌饭"];
+const colors = ["#7fb069","#e0a458","#588157","#bc6c25","#606c38","#dda15e","#283618","#a7c957"];
+const canvas = document.getElementById("wheel");
+const ctx = canvas.getContext("2d");
+const result = document.getElementById("result");
+let rotation = 0, spinning = false, spins = 0;
+
+function draw() {
+  const r = 200, cx = 210, cy = 210, step = Math.PI * 2 / foods.length;
+  ctx.clearRect(0, 0, 420, 420);
+  foods.forEach((food, i) => {
+    const start = rotation + i * step;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, r, start, start + step);
+    ctx.closePath();
+    ctx.fillStyle = colors[i];
+    ctx.fill();
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(start + step / 2);
+    ctx.fillStyle = "#fff";
+    ctx.font = "bold 20px system-ui, sans-serif";
+    ctx.textAlign = "right";
+    ctx.fillText(food, r - 18, 7);
+    ctx.restore();
+  });
+  // pointer at top
+  ctx.beginPath();
+  ctx.moveTo(cx - 14, 2); ctx.lineTo(cx + 14, 2); ctx.lineTo(cx, 30);
+  ctx.closePath(); ctx.fillStyle = "#222"; ctx.fill();
+}
+
+document.getElementById("spin").addEventListener("click", () => {
+  if (spinning) return;
+  spinning = true; spins++;
+  const target = Math.floor(Math.random() * foods.length);
+  const step = Math.PI * 2 / foods.length;
+  // land the chosen slice under the top pointer (-PI/2)
+  const finalRotation = -Math.PI / 2 - (target + 0.5) * step;
+  const startRotation = rotation;
+  const delta = Math.PI * 2 * 5 + ((finalRotation - startRotation) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+  const start = performance.now(), duration = 4200;
+  function frame(now) {
+    const t = Math.min((now - start) / duration, 1);
+    const eased = 1 - Math.pow(1 - t, 3);
+    rotation = startRotation + delta * eased;
+    draw();
+    if (t < 1) requestAnimationFrame(frame);
+    else {
+      spinning = false;
+      result.textContent = spins >= 3
+        ? `转了 ${spins} 次了，你心里其实有答案了吧——就 ${foods[target]}`
+        : `今晚就 ${foods[target]}，不许三局两胜`;
+    }
+  }
+  requestAnimationFrame(frame);
+});
+draw();
+</script>
+</body>
+</html>
